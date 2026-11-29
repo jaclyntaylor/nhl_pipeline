@@ -1,3 +1,4 @@
+#main description for the file
 """
 utils.py
 Generic helpers used by every layer: logging, lake connection, time,
@@ -5,7 +6,7 @@ watermarks, reading and writing files in the lake, and the run wrapper.
 Nothing in here knows about hockey; all NHL-specific code lives in the
 *_utils.py files for each layer.
 """
-
+#importing the nessary libraries and dependancies
 import json
 import logging
 from datetime import datetime, timezone
