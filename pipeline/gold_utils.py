@@ -1,3 +1,4 @@
+#main desciption here
 """
 gold_utils.py
 Functions used only by the Gold layer (NHL skater game stats).
@@ -9,7 +10,7 @@ Silver is expected to provide these columns (snake_case, one row per skater per 
   ev_goals, ev_points, pp_goals, pp_points, sh_goals, sh_points,
   ot_goals, gw_goals, faceoff_win_pct, toi_min, points_per_60, shots_per_60, load_ts
 """
-
+#adding in libraries and dependancies
 from datetime import timedelta
 
 import pandas as pd
@@ -17,6 +18,7 @@ import pandas as pd
 import config
 import utils
 
+#calling function
 log = utils.get_logger("gold")
 
 # Columns kept in the row-level Gold table (one row per skater per game)
@@ -25,10 +27,11 @@ GAME_COLUMNS = [
     "home_road", "is_home", "position", "position_group", "shoots",
     "goals", "assists", "points", "plus_minus", "pim", "shots", "shooting_pct",
     "ev_points", "pp_goals", "pp_points", "sh_points", "gw_goals", "ot_goals",
-    "faceoff_win_pct", "toi_min", "points_per_60", "shots_per_60", "load_ts",
-]
+    "faceoff_win_pct", "toi_min", "points_per_60", "shots_per_60", "load_ts"]
+#deleted a comma above after load_ts so the code wouldn't break
 
 
+#function for when to rebuild when there is an error in the data
 def days_to_rebuild(fs):
     """Today and the previous GOLD_REBUILD_DAYS-1 days, as 'YYYY-MM-DD' strings.
     Three days covers the one-day Bronze overlap plus late stat corrections.
@@ -47,6 +50,7 @@ def days_to_rebuild(fs):
     return days
 
 
+  #function to get the data from the silver layer to be able to finalize it for the dashboard
 def read_silver(fs, days):
     """Every Silver partition for the given days, as one DataFrame.
     The NHL has days with no games (off nights, holidays, All-Star break),
@@ -158,7 +162,7 @@ def build_player_form(fs):
     utils.write_parquet(fs, path, form)
     log.info("Wrote %d rows to %s", len(form), path)
 
-
+#function for sending the data
 def export_csvs(fs):
     """Concatenate every day partition of each daily table, plus the snapshot
     table, into one flat CSV each for the dashboard tool."""
