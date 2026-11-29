@@ -2,7 +2,7 @@
 bronze_utils.py
 Functions used only by the Bronze layer (NHL skater game stats).
 """
-
+#importing necessary dependancies/libraries
 import json
 import time
 from datetime import timedelta
@@ -14,7 +14,7 @@ import utils
 
 log = utils.get_logger("bronze")
 
-
+#adding function to get the start time 
 def get_start_time(fs):
     """Where the last successful run stopped. On the very first run there is
     no watermark, so look back a few days instead (NHL data is daily)."""
@@ -25,7 +25,7 @@ def get_start_time(fs):
     log.info("Start time: %s", start)
     return start
 
-
+#the function to get the events that occured in the games
 def fetch_events(start):
     """Ask the NHL stats API for every skater-game row with gameDate on or after
     the watermark's date minus OVERLAP_DAYS.
@@ -42,6 +42,7 @@ def fetch_events(start):
                        {"property": "playerId", "direction": "ASC"}])
     rows, offset, total = [], 0, None
 
+    #updating the data when changed from the original
     while total is None or offset < total:
         params = {
             "isAggregate": "false",
@@ -63,7 +64,7 @@ def fetch_events(start):
              len(rows), from_date, total)
     return rows
 
-
+#adding a function to retry to try to debug without us having to constantly monitor it
 def _get_with_retry(params):
     """One page request. The NHL API is unofficial and sometimes returns a 5xx
     or times out, so try a few times with a short wait before giving up.
@@ -81,7 +82,7 @@ def _get_with_retry(params):
                         err, attempt, config.HTTP_ATTEMPTS)
             time.sleep(5 * attempt)
 
-
+#writing in the changes of the events
 def write_events(fs, events, run_ts):
     """Write the rows, untouched except for a load_ts stamp, into this run's
     partition folder:  bronze/nhl/load_date=YYYY-MM-DD/load_hr=HH/skater_games_HHMMSS.jsonl
