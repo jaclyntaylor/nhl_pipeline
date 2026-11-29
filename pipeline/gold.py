@@ -1,3 +1,4 @@
+#adding main description of the code here
 """
 gold.py  (Layer 3 of 3)
 
@@ -9,29 +10,36 @@ GOLD_REBUILD_DAYS days from Silver and overwrites those day partitions.
 Older days never change. player_form (season vs. last 7 days) is then
 rebuilt from all of gold/skater_games.
 """
-
+#adding in the necessary libraries and dependancies
 import utils
 import gold_utils
 
 log = utils.get_logger("gold")
 
-
+#adding in the main function
 def main():
     fs = utils.get_fs()
 
-    days = gold_utils.days_to_rebuild(fs)              # 1. which days to rebuild (all of Silver on the first run)
-    silver = gold_utils.read_silver(fs, days)          # 2. read those days from Silver
+    # which days to rebuild (all of Silver on the first run)
+    days = gold_utils.days_to_rebuild(fs)             
+
+    # read those days from Silver
+    silver = gold_utils.read_silver(fs, days)         
     if silver.empty:
         log.info("No Silver data for these days. Gold done.")
         return
 
-    for day, s in silver.groupby("game_date"):         # 3. build + overwrite each game day
+     # build + overwrite each game day
+    for day, s in silver.groupby("game_date"):        
         gold_utils.write_day(fs, day, s)
 
-    gold_utils.build_player_form(fs)                   # 4. season vs. recent form, from Gold
-    gold_utils.export_csvs(fs)                         # 5. flat CSVs for Tableau
+    #season vs. recent form, from Gold
+    gold_utils.build_player_form(fs)     
+
+    #flat CSVs for Tableau
+    gold_utils.export_csvs(fs)                         
     log.info("Gold done.")
 
-
+#adding when to run
 if __name__ == "__main__":
     utils.run(main, "gold")
