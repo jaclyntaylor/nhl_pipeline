@@ -3,10 +3,12 @@ config.py
 Every setting in one place. Secrets come from environment variables
 (copy .env.example to pipeline/.env on your laptop; the DAG sets them on the VM).
 """
-
+#importing necessary libraries and dependancies
 import os
 from dotenv import load_dotenv
 
+
+#calling the function
 load_dotenv()
 
 ### GENERIC CONFIG ###########################################################
