@@ -14,24 +14,23 @@ A fantasy hockey manager deciding which skaters to start or pick up each week. T
 ##link to api
 `https://api.nhle.com/stats/rest/en/skater/summary?isAggregate=false&isGame=true`
 
-* One row per skater per game, with around 30 fields (goals, assists, shots, ice time, power-play points, faceoff %, team, opponent, position, game date, ...)
-* Public, no key, no signup
+* One row per skater per game, with around 30 fields (goals, assists, shots, ice time, power-play points, faceoff %, team, opponent, position, game date)
 * Filtered with `cayenneExp=gameDate>="YYYY-MM-DD"`; results come in pages of 100 (`start`, `limit`, sorted by `gameId`, `playerId`)
 
-**Watermark:** the API filters on `gameDate`, a date rather than a timestamp. Each Bronze run asks for every game on or after (watermark date - 1 day). The one-day overlap catches late-finishing games and stat corrections. Silver removes the resulting duplicates on (`game_id`, `player_id`), keeping the newest `load_ts`. A missed run is covered by the next one because its window starts from the last successful watermark.
+**Watermark:** The API filters on `gameDate`, a date rather than a timestamp. Each Bronze run asks for every game on or after (watermark date - 1 day). The one-day overlap catches late-finishing games and stat corrections. Silver removes the resulting duplicates on (`game_id`, `player_id`), keeping the newest `load_ts`. The next one covers a missed run because its window starts from the last successful watermark.
 
-## What each layer does
+## Describing what each layer does
 
 ### Bronze (`bronze.py`)
 
-* Reads: NHL Stats API, every skater-game row since the watermark date minus one day (all pages)
+* Reads: The NHL Stats API, every skater-game row since the watermark date minus one day (all pages)
 * Writes: `bronze/nhl/load_date=YYYY-MM-DD/load_hr=HH/skater_games_HHMMSS.jsonl` (raw JSON, one stat line per line, plus `load_ts`)
 * Partitioned by: load time
 * Strategy: append only, watermark `nhl_to_bronze`
 
 ### Silver (`silver.py`)
 
-* Reads: new Bronze partitions
+* Reads: new Bronze partitions and starts the data cleaning/transforming process
 * Writes: `silver/skater_games/game_date=YYYY-MM-DD/part-0.parquet` (renamed to snake_case, typed, deduped)
 * Partitioned by: game date (the API has no game start time, so there is no hour level)
 * Strategy: overwrite touched partitions, newest `load_ts` wins per (`game_id`, `player_id`), watermark `bronze_to_silver`
