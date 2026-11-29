@@ -1,8 +1,11 @@
+
+#main description of the file
 """
 silver_utils.py
 Functions used only by the Silver layer (NHL skater game stats).
 """
 
+#importing libraies and dependancies 
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -10,6 +13,8 @@ import pandas as pd
 import config
 import utils
 
+
+#calling the script/function
 log = utils.get_logger("silver")
 
 # API field name -> Silver column name. Anything the API sends that is not in
@@ -52,7 +57,7 @@ DECIMAL_COLUMNS = ["shooting_pct", "faceoff_win_pct", "toi_sec"]
 TEXT_COLUMNS = ["skater_name", "last_name", "team", "opponent", "home_road",
                 "position", "shoots"]
 
-
+#adding functions to start processing the data from the bronze layer when we pulled it into the pipeline originally
 def get_watermark(fs):
     """Last Bronze load_ts that Silver already processed. First run: take everything."""
     watermark = utils.read_watermark(fs, config.SILVER_WATERMARK)
@@ -119,7 +124,7 @@ def dedupe(df):
               .drop_duplicates(config.SILVER_KEY, keep="last")
               .reset_index(drop=True))
 
-
+#adding columns for analysis later
 def add_columns(df):
     """Derived columns the dashboard needs. The partition key, game_date, is
     already set in flatten(); it is the date the game was played, not loaded."""
@@ -138,7 +143,7 @@ def add_columns(df):
     df["shots_per_60"] = (df["shots"].astype("float64") / hours).round(2)
     return df
 
-
+#function for adding partitions to clean up the data for the gold layer
 def write_partitions(fs, df):
     """For every game_date in df: merge with the rows already in that Silver
     partition, keep the newest version of each (game_id, player_id), and
