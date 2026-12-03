@@ -2,3 +2,4 @@
 .env
 pipeline/.env
 __pycache__/
+.venv/
