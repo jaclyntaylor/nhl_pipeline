@@ -47,6 +47,6 @@ SILVER_KEY = ["game_id", "player_id"]   # one row per skater per game; newest lo
 
 GOLD_PATH = "gold"
 GOLD_TABLES = ["skater_games", "team_daily", "opponent_vs_position"]   # daily tables, partitioned by game_date
-GOLD_REBUILD_DAYS = 3               # Gold rebuilds the last N days every run
+GOLD_REBUILD_DAYS = 30               # Gold rebuilds the last N days every run
 FORM_DAYS = 7                       # "recent form" window for the player_form snapshot table
 FORM_MIN_GAMES = 5                  # leave out players with too few games to judge
