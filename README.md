@@ -2,13 +2,14 @@
 
 A Medallion (Bronze -> Silver -> Gold) data pipeline in plain Python, reading the NHL Stats API, which is comprised of skater game logs, into an Azure Data Lake (ADLS Gen2), before ending in a dashboard to display the data into a meaningful format for analysis. 
 
+**Live dashboard:** https://fantasyhockeythelineuplab.streamlit.app/
+
 ## Stakeholder
-###***************** CHECK THIS (when finished with dashboard)!!!! *****************************
 A fantasy hockey manager deciding which skaters to start or pick up each week. The dashboard answers:
 
-1. Which skaters are hot or cold: points per game over the last 7 days compared with their season average?
-2. Which teams give up the most points to each position (C / L / R / D)?
-3. How do ice time and power-play usage trend for a player or team, and do they move with points?
+1. **Who's Hot:** Which skaters are hot or cold: points per game over the last 7 days compared with their season average?
+2. **Best Matchups:** Which teams give up the most points to each position (C / LW / RW / D)?
+3. **Rising Ice Time:** Whose ice time is going up, and do their points move with it?
 
 ## Data source
 ##link to nhl api
@@ -18,6 +19,8 @@ A fantasy hockey manager deciding which skaters to start or pick up each week. T
 ### this also means one skater can/will have several rows total if they play in multiple games.
   
 * Filtered with `cayenneExp=gameDate>="YYYY-MM-DD"`; results come in pages of 100 (`start`, `limit`, sorted by `gameId`, `playerId`)
+
+**Why paging instead of `limit=-1`:** Without a limit, the API caps each response at 50 rows, and the instructor's approval asked for `limit=-1` to get every row in one call. We page through the results 100 rows at a time instead, which also returns every row. Each run logs the rows received and the API's `total`, so any missing rows would show up in the log.
 
 **Watermark:** The API filters on `gameDate`, a date rather than a timestamp. Each Bronze run asks for every game on or after (watermark date - 1 day). The one-day overlap catches late-finishing games and stat corrections. Silver removes the resulting duplicates on (`game_id`, `player_id`), keeping the newest `load_ts`. The next one covers a missed run because its window starts from the last successful watermark.
 
@@ -42,6 +45,7 @@ A fantasy hockey manager deciding which skaters to start or pick up each week. T
 ### gives a better final dataset to be useful for the dashboard
 * Reads: Silver, last 3 days (every Silver day on the very first run, to backfill)
 * Writes: `gold/<table>/game_date=YYYY-MM-DD/part-0.parquet` plus `gold/tableau/<table>.csv`
+* The `tableau` folder name is left over from our first plan to use Tableau. The Streamlit dashboard reads the CSVs from this folder.
 * Partitioned by: game date
 * Strategy: rebuild the last 3 days every run, no watermark
 
@@ -68,8 +72,11 @@ pipeline/
   bronze.py          entry point, step by step
   silver.py          entry point, step by step
   gold.py            entry point, step by step
+dashboard/
+  app.py             the Streamlit dashboard (reads only the Gold CSVs)
+  requirements.txt   packages for the dashboard (streamlit, pandas, adlfs)
 requirements.txt
-.env         
+.env.example         template for pipeline/.env (storage account name and key)
 ```
 
 ## Run it on your laptop
@@ -93,6 +100,41 @@ The first Bronze run has no watermark, so it looks back 7 days. Run `bronze.py` 
 Each layer has its own DAG in the `airflow-dags` repo. Each DAG creates a VM, runs `pip install -r requirements.txt && cd pipeline && python <layer>.py`, deletes the VM, and triggers the next layer's DAG. Bronze runs every 2 hours; Silver and Gold run only when triggered. The VM gets `STORAGE_ACCOUNT` and `STORAGE_KEY` as environment variables from the DAG.
 
 NHL games are mostly played in the evening (North American time), so new stat lines arrive in a nightly burst. Daytime runs mostly re-pull the overlap day.
+
+## Dashboard
+### the final step: turning the Gold tables into something a fantasy manager can use
+**Live link:** https://fantasyhockeythelineuplab.streamlit.app/
+
+Built with Streamlit. It reads **only** the Gold CSVs in `gold/tableau/`, straight from the storage account, and refreshes every 10 minutes.
+
+What's on it:
+* **KPI cards:** hottest skater, softest matchup, biggest ice-time jump, and how many skaters are hot vs. cold
+* **Build Your Lineup:** a hockey rink with 2 forward lines and 2 defense pairs. Pick a player for each spot (or use Auto-fill), and each spot shows the player's photo, form, and recent points per game. There is no goalie spot because the data only has skaters.
+* **Who's Hot (Q1):** the 10 skaters heating up the most and the 10 cooling off the most, plus a full table
+* **Best Matchups (Q2):** a heatmap of points allowed per game by each team to each position
+* **Rising Ice Time (Q3):** the biggest ice-time risers, plus a game-by-game chart of one player's minutes and points
+* **Compare Players:** two skaters side by side to help with start/sit decisions
+* Each chart has a short "How to read this" and "Takeaway" box, filters for Team and Position, and a light/dark mode switch.
+
+Player photos come from the NHL's public headshot site, using each player's ID and team.
+
+### Run the dashboard on your laptop
+1. Create `dashboard/.streamlit/secrets.toml` with the same account name and key as `pipeline/.env`:
+```
+STORAGE_ACCOUNT = "your-storage-account-name"
+STORAGE_KEY = "your-storage-key"
+```
+This file is in `.gitignore`, so the key never goes to GitHub.
+
+2. Install and run:
+```
+cd dashboard
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+### Deploy (Streamlit Community Cloud)
+The live app is hosted for free on Streamlit Community Cloud from GitHub, with `dashboard/app.py` as the main file. The storage account name and key are saved in the app's **Secrets** settings on Streamlit, not in the code. Every push to GitHub updates the live app.
 
 ## How failures are handled
 ### easier ability to spot issues and fix them quicker to not affect the later step as bad and cause issues in the project when it trickles down to the dashboard
